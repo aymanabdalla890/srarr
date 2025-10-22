@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Simulated Hacker Console — مزحة آمنة</title>
+<style>
+  :root{
+    --bg:#03050a; --panel:#07121a; --neon:#00f0ff; --accent:#ff5b5b;
+    --mono: "Courier New", monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:var(--mono); background:
+    radial-gradient(circle at 10% 10%, rgba(0,240,255,0.03), transparent 6%),
+    linear-gradient(180deg,#00111a, #02060b); color:#dff7ff; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:18px;}
+  .wrap{width:100%; max-width:1100px; display:grid; grid-template-columns: 1fr 460px; gap:18px; align-items:start;}
+  .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.25)); border-radius:12px; padding:16px; border:1px solid rgba(255,255,255,0.04); box-shadow:0 20px 60px rgba(0,0,0,0.6);}
+  .header{display:flex; gap:12px; align-items:center; margin-bottom:12px;}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);}
+  h1{font-size:16px;margin:0;color:#fff}
+  .terminal{background:#000a0f; border-radius:8px; padding:12px; height:460px; overflow:auto; font-size:13px; line-height:1.25; border-left:4px solid rgba(0,240,255,0.06);}
+  .controls{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+  button{padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));color:#fff;cursor:pointer;font-family:var(--mono)}
+  button.warn{background:linear-gradient(180deg,#ff6f6f,#e94b4b); box-shadow:0 8px 24px rgba(233,75,75,0.12)}
+  .sidebar .card{margin-bottom:12px;padding:12px;border-radius:8px;background:linear-gradient(180deg, rgba(0,0,0,0.3), rgba(0,0,0,0.45));}
+  .fake-map{height:220px;border-radius:8px;background:
+    conic-gradient(from 200deg at 50% 50%, rgba(0,240,255,0.04), transparent 20%),
+    linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.45));
+    position:relative; overflow:hidden; border:1px solid rgba(255,255,255,0.03);}
+  .tower{position:absolute; right:38px; bottom:40px; width:14px; height:80px; background:linear-gradient(180deg,#9ef7ff,#00a8d6); border-radius:6px; box-shadow:0 0 20px rgba(0,240,255,0.08)}
+  .phone-icon{position:absolute; left:46px; top:48px; width:46px; height:80px; border-radius:8px; background:linear-gradient(180deg,#081a20,#021218); border:2px solid rgba(255,255,255,0.02); display:flex; align-items:center; justify-content:center; color:#9fe; font-size:11px}
+  .beam{position:absolute; left:90px; bottom:52px; width:220px; height:160px; transform:skewX(-18deg); background:linear-gradient(90deg, rgba(0,240,255,0.06), transparent 70%); filter:blur(6px); animation:beam 2.8s linear infinite; opacity:0.9}
+  @keyframes beam{0%{transform:translateX(0) skewX(-18deg)}50%{transform:translateX(6px) skewX(-18deg)}100%{transform:translateX(0) skewX(-18deg)}}
+  .arrow-fly{position:absolute; left:80px; bottom:110px; width:22px; height:10px; display:flex; gap:6px; align-items:center; transform-origin:center; animation:fly 2.2s cubic-bezier(.2,.9,.2,1) infinite}
+  .arrow-fly .shaft{height:3px; flex:1; background:linear-gradient(90deg,#7afcff,#00d1ff); border-radius:4px; box-shadow:0 0 12px rgba(0,200,255,0.12)}
+  .arrow-fly .head{width:0;height:0;border-left:8px solid #7afcff;border-top:4px solid transparent;border-bottom:4px solid transparent}
+  @keyframes fly{0%{transform:translate(0,0) rotate(-6deg);opacity:0}10%{opacity:1}60%{transform:translate(220px,-160px) rotate(8deg)}100%{transform:translate(260px,-180px) rotate(18deg);opacity:0}}
+  .progress{height:12px;background:rgba(255,255,255,0.04);border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.02)}
+  .bar{height:100%; width:0%; background:linear-gradient(90deg,#7afcff,#00a8ff); box-shadow:0 6px 12px rgba(0,160,255,0.08)}
+  .small{font-size:12px; color:#a7dfe8}
+  .muted{opacity:0.8; font-size:12px; color:#9fb9bf}
+  .footer-note{margin-top:8px;font-size:12px;color:#9fb9bf}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- main terminal -->
+    <div class="panel" role="main" aria-label="Simulated hacker console">
+      <div class="header">
+        <div class="dot" title="SIM"></div>
+        <h1>Hacker Simulation — واجهة تمثيلية (مزحة آمنة)</h1>
+      </div>
+
+      <div class="terminal" id="term" aria-live="polite">
+        <!-- lines will be typed here -->
+      </div>
+
+      <div class="controls" aria-hidden="false">
+        <button id="startBtn" class="warn">ابدأ المحاكاة</button>
+        <button id="stopBtn">إيقاف</button>
+        <button id="downloadLog">تحميل سجل المزحة</button>
+        <div style="margin-left:auto" class="small muted">المحاكاة آمنة — لا توجد اتصالات حقيقية</div>
+      </div>
+      <div class="footer-note">استخدم لعمل مقاطع فيديو/ستوري — احترم الخصوصية ولا تنشر تهديدات حقيقية.</div>
+    </div>
+
+    <!-- sidebar with map / info -->
+    <div class="panel sidebar" aria-label="Info panel">
+      <div class="card">
+        <div class="small">Target device</div>
+        <strong>Infinix Zero30</strong>
+        <div class="muted">Phone: +90 536 278 14 88</div>
+        <div class="muted">Location: Türkiye — Diyarbakır (تمثيلي)</div>
+      </div>
+
+      <div class="card">
+        <div class="small">Live simulation</div>
+        <div class="progress" aria-hidden="true" style="margin-top:8px"><div class="bar" id="progress"></div></div>
+        <div class="muted" style="margin-top:8px">جمع معلومات — حالة: <span id="status">انتظار</span></div>
+      </div>
+
+      <div class="card">
+        <div class="small">Visual map</div>
+        <div class="fake-map" aria-hidden="true" id="fakemap">
+          <div class="phone-icon">PHONE</div>
+          <div class="tower" title="Tower"></div>
+          <div class="beam"></div>
+          <div class="arrow-fly" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="small">Notes</div>
+        <div class="muted">هذه واجهة تمثيلية فقط — لا تُستخدم للتخطيط أو الأذى.</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Content lines (harmless, theatrical)
+  const lines = [
+    "[SYSTEM] بدء وضع المحاكاة...",
+    "[SIM] إنشاء قناة اتصال وهمية...",
+    "[SIM] استرداد بيانات عامة من هدف تمثيلي: Infinix Zero30",
+    "[SIM] رقم هاتف: +90 536 278 14 88 (مجهول — تمثيلي)",
+    "[SIM] منطقة: Türkiye / Diyarbakır (تقديري — مزحة)",
+    "[SIM] فحص خدمات الشبكة (تمثيلي): LTE ✅ 5G ❌",
+    "[SIM] اختبار تأخّر وهمي... 42 ms",
+    "[SIM] تحليل نقاط القوة البصرية — مستوى الدراما: عالي",
+    "[SIM] إنشاء تقرير تمثيلي: PRANK-REPORT-TR-5362781488.txt",
+    "[SIM] تنفيذ إجراء درامي: إرسال نافذة تحذيرية (محاكاة)",
+    "[SIM] اكتمال — تذكر: هذا محتوى تمثيلي فقط.",
+    "[END] المحاكاة توقفت."
+  ];
+
+  const term = document.getElementById('term');
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const progressBar = document.getElementById('progress');
+  const status = document.getElementById('status');
+  const downloadBtn = document.getElementById('downloadLog');
+  const fakemap = document.getElementById('fakemap');
+  let interval=null;
+  let logLines=[];
+
+  function appendLine(txt, cls){
+    const el = document.createElement('div');
+    el.textContent = txt;
+    if(cls) el.className = cls;
+    term.appendChild(el);
+    term.scrollTop = term.scrollHeight;
+    logLines.push(txt);
+  }
+
+  function typeLine(line, callback){
+    let i=0;
+    const container = document.createElement('div');
+    term.appendChild(container);
+    term.scrollTop = term.scrollHeight;
+    const t = setInterval(()=> {
+      container.textContent = line.slice(0,i++);
+      term.scrollTop = term.scrollHeight;
+      if(i>line.length){ clearInterval(t); if(callback) callback(); }
+    }, 18);
+  }
+
+  function startSim(){
+    if(interval) return;
+    term.innerHTML='';
+    logLines = [];
+    progressBar.style.width='0%';
+    status.textContent='جاري المحاكاة';
+    let idx=0;
+    appendLine("[SYSTEM] تشغيل المحاكاة المسرحية — وضع التمثيل فقط.");
+    interval = setInterval(()=>{
+      if(idx>=lines.length){
+        clearInterval(interval); interval=null;
+        status.textContent='اكتمل (تمثيلي)';
+        progressBar.style.width='100%';
+        return;
+      }
+      const l = lines[idx++];
+      typeLine(l, ()=>{ /* callback no-op */ });
+      // animate progress
+      const p = Math.min(100, Math.floor((idx/lines.length)*100));
+      progressBar.style.width = p + '%';
+      // highlight map arrow when certain line
+      if(l.includes('قناة اتصال')) {
+        fakemap.querySelector('.arrow-fly').style.display='flex';
+      }
+      if(l.includes('اختبار تأخّر')) {
+        // brief simulated flash on tower
+        const tower = fakemap.querySelector('.tower');
+        tower.style.boxShadow = '0 0 24px rgba(255,90,90,0.18)';
+        setTimeout(()=> tower.style.boxShadow = '0 0 20px rgba(0,240,255,0.08)',800);
+      }
+    }, 900); // interval between lines
+  }
+
+  function stopSim(){
+    if(interval) clearInterval(interval);
+    interval=null;
+    status.textContent='متوقف';
+    appendLine("[SYSTEM] تم إيقاف المحاكاة من المستخدم.");
+  }
+
+  startBtn.addEventListener('click', startSim);
+  stopBtn.addEventListener('click', stopSim);
+
+  downloadBtn.addEventListener('click', ()=>{
+    const blob = new Blob([logLines.join('\\n') || 'Sim log empty'], {type:'text/plain;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'prank-sim-log.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  // Accessibility hint
+  console.log('Simulated hacker console loaded — entertainment only.');
+</script>
+</body>
+</html>
